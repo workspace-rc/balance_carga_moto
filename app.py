@@ -184,13 +184,12 @@ def dibujar_callout(ax, x_punto, y_punto, x_tag, y_tag, titulo, kg, descargado=F
 
 
 def dibujar_vista(vista_key, pesos_zona, bajados_set):
-    # Tamaño compacto para cómoda lectura en celular
-    fig, ax = plt.subplots(figsize=(5.4, 3.1), dpi=130)
+    fig, ax = plt.subplots(figsize=(6.4, 3.8), dpi=130)
     fig.patch.set_facecolor("#f8fafc")
 
     img_path = resolver_imagen_vista(vista_key)
     if img_path is not None:
-        im = Image.open(img_path)
+        im = Image.open(img_path).convert("RGB")
         ax.imshow(im)
         w, h = im.size
         ax.set_xlim(0, w)
@@ -278,7 +277,7 @@ def dibujar_vista(vista_key, pesos_zona, bajados_set):
         dibujar_callout(ax, xp, yp, xt, yt, titulo, kg, descargado=descargado)
 
     ax.axis("off")
-    plt.subplots_adjust(left=0.01, right=0.99, top=0.99, bottom=0.01)
+    fig.tight_layout(pad=0.2)
     return fig
 
 
