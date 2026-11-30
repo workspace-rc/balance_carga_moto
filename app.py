@@ -417,10 +417,10 @@ col_izq, col_der = st.columns([2.2, 1])
 with col_izq:
     tab1, tab2, tab3, tab4 = st.tabs(
         [
-            "Lateral Babor 🔴 (`lateral_izquierda`)",
-            "Lateral Estribor 🟢 (`lateral_derecha`)",
-            "Frente (`frente`)",
-            "Trasera (`trasera`)",
+            "Lateral Babor 🔴",
+            "Lateral Estribor 🟢",
+            "Frente",
+            "Trasera",
         ]
     )
     for tab, v_key in [
