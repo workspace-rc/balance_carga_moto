@@ -290,8 +290,8 @@ st.caption("Babor 🔴 (izquierda) · Estribor 🟢 (derecha) · Estancos 5 L ·
 
 with st.sidebar:
     st.header("Parámetros de salida")
-    peso_piloto = st.number_input("Peso piloto + equipo personal (kg)", 45.0, 180.0, 80.0, 1.0)
-    pct_nafta = st.slider("Combustible en tanque (%)", 0, 100, 80, 5)
+    peso_piloto = st.number_input("Peso piloto + equipo personal (kg)", 45.0, 180.0, 80.0, 5.0)
+    pct_nafta = st.slider("Combustible en tanque (%)", 0, 100, 80, 10)
     tolerancia_lat = st.slider("Tolerancia desbalance (kg)", 0.2, 4.0, 1.0, 0.2)
 
     st.divider()
