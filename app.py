@@ -1,4 +1,3 @@
-import json
 from pathlib import Path
 import matplotlib.patches as patches
 import matplotlib.patheffects as pe
@@ -8,10 +7,7 @@ import streamlit as st
 
 st.set_page_config(page_title="Balance de Carga — Himalayan BS6", layout="wide")
 
-DATA_FILE = Path("inventario_himalayan.json")
-
 # Imágenes fijas esperadas: lateral_izquierda, lateral_derecha, frente, trasera
-# Se buscan primero en vistas_moto/ y luego en la raíz del proyecto, con extensiones habituales.
 BASE_NAMES = {
     "lat_babor": "lateral_izquierda",
     "lat_estribor": "lateral_derecha",
@@ -104,33 +100,20 @@ def resolver_imagen_vista(vista_key: str):
     return None
 
 
-def cargar_inventario():
-    if DATA_FILE.exists():
-        return json.loads(DATA_FILE.read_text(encoding="utf-8"))
-    DATA_FILE.write_text(json.dumps(INVENTARIO_INICIAL, indent=2, ensure_ascii=False), encoding="utf-8")
-    return INVENTARIO_INICIAL
-
-
-def guardar_inventario(data):
-    DATA_FILE.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
-
-
 def color_estado_carga(kg, limite_bajo=3.5, limite_alto=7.0):
     if kg <= 0.01:
-        return "#64748b"  # gris pizarra (vacío/sin carga)
+        return "#64748b"
     if kg <= limite_bajo:
-        return "#15803d"  # verde sobrio
+        return "#15803d"
     if kg <= limite_alto:
-        return "#d97706"  # ámbar
-    return "#b91c1c"  # rojo
+        return "#d97706"
+    return "#b91c1c"
 
 
 def dibujar_callout(ax, x_punto, y_punto, x_tag, y_tag, titulo, kg, descargado=False):
-    """Dibuja un punto sutil en la zona de carga y una etiqueta limpia con borde y sombra."""
     col = "#94a3b8" if descargado else color_estado_carga(kg)
     borde = "#ef4444" if descargado else col
 
-    # Línea guía fina desde el punto de carga hasta la etiqueta
     ax.plot(
         [x_punto, x_tag],
         [y_punto, y_tag],
@@ -140,8 +123,6 @@ def dibujar_callout(ax, x_punto, y_punto, x_tag, y_tag, titulo, kg, descargado=F
         alpha=0.85,
         zorder=4,
     )
-
-    # Punto de anclaje discreto sobre la zona
     ax.scatter(
         [x_punto],
         [y_punto],
@@ -275,7 +256,7 @@ def dibujar_vista(vista_key, pesos_zona, bajados_set):
 
 
 if "inventario" not in st.session_state:
-    st.session_state.inventario = cargar_inventario()
+    st.session_state.inventario = [dict(row) for row in INVENTARIO_INICIAL]
 
 st.title("Balance de Carga — Royal Enfield Himalayan BS6")
 st.caption("Babor 🔴 (izquierda) · Estribor 🟢 (derecha) · Estancos 5 L · Delanteras 18×28×10 cm.")
@@ -314,9 +295,8 @@ if baja_b2:
 
 peso_nafta = (TANQUE_LITROS * (pct_nafta / 100.0)) * DENSIDAD_NAFTA_KG_L
 
-st.subheader("1. Checklist y asignación de compartimentos")
-st.caption("Marcá o desmarcá qué llevás según el viaje y elegí en qué compartimento va cada cosa.")
-
+# 1. Inventario del código en pantalla
+st.subheader("1. Inventario y checklist de carga")
 editado = st.data_editor(
     st.session_state.inventario,
     num_rows="dynamic",
@@ -336,22 +316,18 @@ editado = st.data_editor(
     key="editor_items",
 )
 
-col_a1, col_a2, col_a3 = st.columns([1.2, 1.2, 4])
+col_a1, col_a2, col_a3 = st.columns([1.3, 1.3, 4])
 with col_a1:
-    if st.button("Guardar cambios"):
-        st.session_state.inventario = editado
-        guardar_inventario(editado)
-        st.success("Guardado en inventario_himalayan.json")
+    if st.button("Aplicar cambios"):
+        st.session_state.inventario = [dict(r) for r in editado]
+        st.rerun()
 with col_a2:
-    if st.button("Marcar todo"):
-        for r in editado:
-            r["llevar"] = True
-        st.session_state.inventario = editado
+    if st.button("Restablecer desde código"):
+        st.session_state.inventario = [dict(r) for r in INVENTARIO_INICIAL]
         st.rerun()
 
+# Cálculos de balance
 pesos_zona = {k: 0.0 for k in ZONAS}
-pesos_interna_zona = {"del_estribor": 0.0, "del_babor": 0.0}
-items_bolsa_interna = []
 items_activos_count = 0
 
 for fila in editado:
@@ -361,9 +337,6 @@ for fila in editado:
         g = float(fila.get("gramos") or 0.0)
         if z in pesos_zona:
             pesos_zona[z] += g / 1000.0
-        if fila.get("bolsa_interna") and z in pesos_interna_zona:
-            pesos_interna_zona[z] += g / 1000.0
-            items_bolsa_interna.append((fila.get("item", ""), ZONAS[z], g))
 
 babor_kg = pesos_zona["del_babor"] + pesos_zona["est_babor_1"] + pesos_zona["est_babor_2"]
 estribor_kg = pesos_zona["del_estribor"] + pesos_zona["est_estribor_1"] + pesos_zona["est_estribor_2"]
@@ -378,7 +351,6 @@ carga_total_kg = babor_kg + estribor_kg
 diff_lat = estribor_kg - babor_kg
 masa_total_kg = MOTO_PESO_KG + peso_nafta + peso_piloto + carga_total_kg
 
-# Cálculo de carga bajada al alojamiento y remanente en la moto estacionada
 bajada_estribor_kg = sum(pesos_zona[k] for k in ["est_estribor_1", "est_estribor_2"] if k in bajados_set)
 bajada_babor_kg = sum(pesos_zona[k] for k in ["est_babor_1", "est_babor_2"] if k in bajados_set)
 bajada_total_kg = bajada_estribor_kg + bajada_babor_kg
@@ -411,35 +383,21 @@ if bajados_set:
         lado_est = "Estribor 🟢" if diff_estacionada_kg > 0 else "Babor 🔴"
         st.warning(f"Con esa descarga, la moto estacionada queda {abs(diff_estacionada_kg):.2f} kg más pesada hacia {lado_est}.")
 
+# 3. Vistas de la moto a ancho completo (sin columna lateral sobrante)
 st.subheader("3. Representación visual en la moto")
-col_izq, col_der = st.columns([2.2, 1])
-
-with col_izq:
-    tab1, tab2, tab3, tab4 = st.tabs(
-        [
-            "Lateral Babor 🔴",
-            "Lateral Estribor 🟢",
-            "Frente",
-            "Trasera",
-        ]
-    )
-    for tab, v_key in [
-        (tab1, "lat_babor"),
-        (tab2, "lat_estribor"),
-        (tab3, "frente"),
-        (tab4, "trasera"),
-    ]:
-        with tab:
-            st.pyplot(dibujar_vista(v_key, pesos_zona, bajados_set), use_container_width=True)
-
-with col_der:
-    st.markdown("**Peso por compartimento**")
-    for k, desc in ZONAS.items():
-        etiqueta_baja = " · *baja en alojamiento*" if k in bajados_set else ""
-        st.write(f"- **{desc}:** {pesos_zona[k]:.2f} kg{etiqueta_baja}")
-
-    st.markdown("**Bolsa interna (alforjas delanteras)**")
-    total_interna_kg = pesos_interna_zona["del_estribor"] + pesos_interna_zona["del_babor"]
-    st.write(f"- Total bolsa interna: **{total_interna_kg:.2f} kg**")
-    for nombre_item, zona_desc, gr in items_bolsa_interna:
-        st.write(f"  - {nombre_item} ({gr:.0f} g) — *{zona_desc}*")
+tab1, tab2, tab3, tab4 = st.tabs(
+    [
+        "Lateral Babor 🔴 (`lateral_izquierda`)",
+        "Lateral Estribor 🟢 (`lateral_derecha`)",
+        "Frente (`frente`)",
+        "Trasera (`trasera`)",
+    ]
+)
+for tab, v_key in [
+    (tab1, "lat_babor"),
+    (tab2, "lat_estribor"),
+    (tab3, "frente"),
+    (tab4, "trasera"),
+]:
+    with tab:
+        st.pyplot(dibujar_vista(v_key, pesos_zona, bajados_set), use_container_width=True)
