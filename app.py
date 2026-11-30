@@ -281,13 +281,13 @@ def dibujar_vista(vista_key, pesos_zona, bajados_set):
     return fig
 
     for tab, v_key in [
-        (tab1, "lat_babor"),
-        (tab2, "lat_estribor"),
-        (tab3, "frente"),
-        (tab4, "trasera"),
-    ]:
+    (tab1, "lat_babor"),
+    (tab2, "lat_estribor"),
+    (tab3, "frente"),
+    (tab4, "trasera"),
+]:
     with tab:
-        _, col_img, _ = st.columns([1, 1.4, 1])
+        _, col_img, _ = st.columns([0.5, 1.5, 0.5])
         with col_img:
             st.pyplot(dibujar_vista(v_key, pesos_zona, bajados_set), use_container_width=True)
 
