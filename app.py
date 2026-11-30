@@ -292,7 +292,7 @@ with st.sidebar:
     st.header("Parámetros de salida")
     peso_piloto = st.number_input("Peso piloto + equipo personal (kg)", 45.0, 180.0, 80.0, 5.0)
     pct_nafta = st.slider("Combustible en tanque (%)", 0, 100, 80, 10)
-    tolerancia_lat = st.slider("Tolerancia desbalance (kg)", 0.2, 4.0, 1.0, 0.2)
+    tolerancia_lat = st.slider("Tolerancia desbalance (kg)", 1.0, 4.0, 1.0)
 
     st.divider()
     st.subheader("Bajada en alojamiento (0, 1 o 2 por lado)")
