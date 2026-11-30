@@ -394,4 +394,4 @@ if abs(diff_lat) > tolerancia_lat:
     lado = "Estribor 🟢" if diff_lat > 0 else "Babor 🔴"
     st.warning(f"Desbalance lateral en ruta de {abs(diff_lat):.2f} kg hacia {lado}.")
 else:
-    st.success("Carga lateral en ruta dentro
+    st.success("Carga lateral en ruta dentro de la tolerancia.")
